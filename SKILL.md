@@ -67,6 +67,14 @@ python3 scripts/profile_data.py --data <input> --out-dir /app/work \
   Numeric coercion failures are listed per column. Exact duplicate rows are
   removed only under the logged default policy; repeated IDs are reported
   separately. Outliers (1.5×IQR, MAD robust-z) are **flagged, retained**.
+- **Duplicate decision (make it explicitly, record it):** exact-duplicate
+  removal (`--dedupe exact`, the default) is right when duplicates are
+  recording errors or a repeated ID proves double-entry. It is **wrong**
+  when identical rows are legitimate replicates or the case gives a
+  complete attributed snapshot with a stated n (e.g. a published dataset
+  of 150/178/1030 rows and no ID column): then pass `--dedupe none`
+  (also on `run_all.py`), keep n as stated, and report the duplicate
+  count as a finding instead of silently shrinking the sample.
 - Read the warnings. Missing >20%, unit hints without a dictionary, or
   `numeric_few_distinct` columns (possible codes) must shape the plan and
   the limitations — if a field's unit/meaning is genuinely ambiguous and the
@@ -119,7 +127,8 @@ previews at runtime only if the case asks for them.
 ```bash
 python3 scripts/report.py --profile /app/work/profile.json \
     --analysis /app/work/analysis.json --out-dir /app/output \
-    --case-id <case_id> --question "<research question>" \
+    --case-id <case_id> --case-json /input/case.json \
+    --question "<research question>" \
     --charts-dir /app/output/charts [--dictionary dictionary.json]
 ```
 Then read `report.md` critically and add case-specific interpretation
@@ -141,7 +150,11 @@ no overclaim phrases. Exit 1 = failures listed; resolve or downgrade
 `status` to `partial` with the reason.
 
 One-command equivalent of Steps 1–6: `scripts/run_all.py --data … --plan …
---work-dir /app/work --out-dir /app/output --case-id …`.
+--work-dir /app/work --out-dir /app/output --case-id …
+--case-json /input/case.json [--dedupe none]` (`--case-json` carries every
+`output_contract` field into `result.json`; unfilled fields stay null and
+are listed in `unfilled_contract_fields` — fill them yourself if you
+honestly can).
 
 ## Worked example (illustrative, not a formal case)
 `examples/sample-data.csv` (seeded, contains missing tokens, an exact
