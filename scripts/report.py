@@ -403,12 +403,37 @@ def collect_limitations(profile, analysis, dictionary):
     return out
 
 
+def contract_fields_of(contract):
+    """Field names from any output_contract shape: list of names, list of
+    {name|key|field: ...} dicts, {fields: [...]}, {fields: {...}}, or a
+    plain {field: spec} dict. Unknown shapes yield [] (never invented)."""
+    if isinstance(contract, list):
+        out = []
+        for item in contract:
+            if isinstance(item, str):
+                out.append(item)
+            elif isinstance(item, dict):
+                for k in ("name", "key", "field"):
+                    if isinstance(item.get(k), str):
+                        out.append(item[k]); break
+        return out
+    if isinstance(contract, dict):
+        fields = contract.get("fields", contract)
+        if isinstance(fields, (list, dict)) and fields is not contract:
+            return contract_fields_of(fields)
+        return [str(k) for k in contract.keys()]
+    return []
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--profile", default=None)
     ap.add_argument("--analysis", required=True)
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--case-id", default="unknown-case")
+    ap.add_argument("--case-json", default=None,
+                    help="/input/case.json: case_id + output_contract fields "
+                         "carried into result.json verbatim")
     ap.add_argument("--question", default="")
     ap.add_argument("--charts-dir", default=None)
     ap.add_argument("--dictionary", default=None)
@@ -474,6 +499,17 @@ def main():
         "reproduction": "scripts/profile_data.py, analyze.py, make_charts.py, "
                         "report.py, verify.py; stdlib only; plan in analysis.json:plan_used",
     }
+    if args.case_json and os.path.exists(args.case_json):
+        with open(args.case_json, encoding="utf-8") as f:
+            case = json.load(f)
+        if args.case_id == "unknown-case":
+            result["case_id"] = case.get("case_id") or case.get("id") or result["case_id"]
+        unfilled = []
+        for field in contract_fields_of(case.get("output_contract")):
+            if field not in result:
+                result[field] = None
+                unfilled.append(field)
+        result["unfilled_contract_fields"] = unfilled
     with open(os.path.join(args.out_dir, "result.json"), "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
     print(f"wrote {args.out_dir}/report.md and result.json "
