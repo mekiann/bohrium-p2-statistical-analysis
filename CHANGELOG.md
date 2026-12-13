@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1 — 2026-12-12 (pre-submission audit)
+- `report.py`/`run_all.py`: new `--case-json` carries every
+  `output_contract` field into `result.json` (unfilled = null +
+  `unfilled_contract_fields`); `run_all.py` also passes `--dedupe`.
+- SKILL.md: explicit duplicate decision — `--dedupe none` for
+  legitimate replicates / complete snapshots with stated n.
+  Re-ran examples: verify PASS 61/61 and 21/21 (paired).
+
 ## 1.0.0 — 2026-12-11
 Initial release for Bohrium Period 2, Research Data Analysis track
 (统计分析与结果解读).
