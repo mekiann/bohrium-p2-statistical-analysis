@@ -43,12 +43,18 @@ def main():
     ap.add_argument("--dictionary", default=None)
     ap.add_argument("--question", default="")
     ap.add_argument("--status", default="completed")
+    ap.add_argument("--case-json", default=None,
+                    help="passed to report.py for output_contract fields")
+    ap.add_argument("--dedupe", choices=["exact", "none"], default="exact",
+                    help="exact: drop logged exact-duplicate rows; none: "
+                         "keep all (legitimate replicates / snapshot n)")
     args = ap.parse_args()
     os.makedirs(args.work_dir, exist_ok=True)
     os.makedirs(args.out_dir, exist_ok=True)
     py = sys.executable
 
-    cmd = [py, f"{HERE}/profile_data.py", "--data", args.data, "--out-dir", args.work_dir]
+    cmd = [py, f"{HERE}/profile_data.py", "--data", args.data, "--out-dir", args.work_dir,
+           "--dedupe", args.dedupe]
     if args.table:
         cmd += ["--table", args.table]
     if args.id_column:
@@ -72,6 +78,8 @@ def main():
            "--charts-dir", charts_dir, "--status", args.status]
     if args.dictionary:
         cmd += ["--dictionary", args.dictionary]
+    if args.case_json:
+        cmd += ["--case-json", args.case_json]
     run(cmd)
 
     for name in ("analysis.json", "profile.json", "cleaned.csv", "cleaning_log.json"):
